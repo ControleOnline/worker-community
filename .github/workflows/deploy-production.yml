@@ -1,4 +1,4 @@
-name: Deploy Project Production
+name: Deploy Master (Production)
 on:
   push:
     branches: [master]
