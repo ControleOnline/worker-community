@@ -1,8 +1,8 @@
 {
-  "version": "1.0.0",
+  "version": "1.0.1",
   "rc": 1,
-  "branch": "rc/1.0.0-rc.1",
-  "baseMaster": "bb55bcda5e4bf99a806607f4a8e31d6265c570e4",
+  "branch": "rc/1.0.1-rc.1",
+  "baseMaster": "56ce1ea4862a2fc099bb982581789cfb984c1b03",
   "tasks": [
     1
   ],
@@ -12,8 +12,9 @@
   "taskRepository": "ControleOnline/worker-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/worker-community": "cc75bb3f5a871a9e914e6f8b6ab0c63965720553"
+    "ControleOnline/worker-community": "ac05da27069589e87c72e1030facafc63a3f810f"
   },
-  "validation": "Primeira versão do projeto de workers (fork da api-community): remove o deploy da api-community e o workflow da chave do Firebase; mantém só checks sem segredos.",
-  "target": "master"
+  "validation": "Deploy real do worker (workflow_dispatch): clona em ~/sistemas/controleonline/worker, composer, cache e confere os comandos.",
+  "target": "master",
+  "baseTag": "v1.0.0-rc.1"
 }
