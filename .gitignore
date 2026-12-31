@@ -104,5 +104,4 @@ node_modules/**/*
 phpstan.neon
 ###< phpstan/phpstan ###
 
-# Segredos locais/deploy: nunca versionar
-/.env
+# Configuração local/segredos: nunca versionar (.env versionado só com padrões sem segredo)
