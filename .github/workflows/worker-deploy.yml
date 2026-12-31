@@ -44,6 +44,11 @@ jobs:
           username: ${{ secrets.USER }}
           key: ${{ secrets.CONTROLEONLINE }}
           port: ${{ secrets.PORT || 22 }}
+          # The API only accepts SSH from the gateway: jump through deploy-jump (port forwarding only).
+          proxy_host: ${{ secrets.PROD_PROXY_HOST }}
+          proxy_username: ${{ secrets.PROD_PROXY_USER }}
+          proxy_key: ${{ secrets.PROD_PROXY_KEY }}
+          proxy_port: 22
           # The first run installs the whole vendor/.
           command_timeout: 30m
           script: |
