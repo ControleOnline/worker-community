@@ -1,0 +1,112 @@
+# Workers Controle Online
+
+Fork da [`api-community`](https://github.com/ControleOnline/api-community) que roda **todos os processos em
+segundo plano**, só por linha de comando (`bin/console`). Não atende HTTP: não há `public/index.php`.
+
+Regra (31/12/2026): todo código PHP é fork da api-community só com os módulos necessários; nada de script PHP
+solto em servidor.
+
+## O que roda aqui
+
+| Processo | Comando | Como |
+|---|---|---|
+| Eventos de webhook nas filas do Firestore | `webhooks:firestore:consume` | por evento (listener) ou à mão |
+| Runner central de cron (tabela `cron_jobs`) | `app:cron:run` | cron, a cada minuto |
+| Consumidor Messenger de todos os tenants | `tenant:messenger:consume` | disparado pelo `cron_jobs` |
+| Fila da tabela `integration` | `tenant:integration:start` | disparado pelo `cron_jobs` |
+| Demais rotinas (manutenção, importação, impressão automática, IA) | `app:maintenance:run`, `import:start`… | disparadas pelo `cron_jobs` |
+| Webhooks mortos (manual) | `webhooks:replay-dead` | quando precisar |
+
+### `webhooks:firestore:consume`
+
+Roda o `webhook-worker` da `controleonline/integration` dentro da aplicação: mesmas filas (um projeto Firebase
+por integração), mesmos lotes e mesmas regras. As duas chamadas dele à API (`/webhook/internal/v1/batch` e
+`/execute`) vão direto para `BatchProcessor` e `TenantRowExecutor`, sem HTTP e sem `WEBHOOK_WORKER_TOKEN`.
+O evento só é apagado do Firestore depois de gravado; a execução da linha vem em seguida. Recusado fica com
+tentativa e espera; handler indisponível fica na fila. Os handlers são os controllers de webhook de sempre,
+chamados pelo kernel no mesmo processo, por isso as rotas e a segurança HTTP continuam no projeto.
+
+```bash
+php bin/console webhooks:firestore:consume ifood --id=<evento>   # um evento (saída 75 = tentar de novo)
+php bin/console webhooks:firestore:consume ifood                 # esvazia a fila de uma integração
+php bin/console webhooks:firestore:consume                       # todas as filas configuradas
+php bin/console webhooks:firestore:consume --dry-run             # só conta
+```
+
+**Cron:** o fluxo definido em 31/12 é por evento, sem cron para webhook (o Firebase avisa o worker). Hoje quem
+avisa é o `webhook-listener` na DD, que chama o `webhook-worker` por HTTP. Para passar para cá, o listener
+precisa chamar o comando com `--id` e repetir enquanto a saída for 75; isso ainda não foi feito. Sem provedor,
+o comando serve de varredura manual (ou de cron, se for essa a decisão).
+
+Não rodar ao mesmo tempo que o `webhook-worker` externo em **outra máquina**: os dois leriam a mesma fila e a
+trava dos eventos é local.
+
+## Variáveis de ambiente
+
+Valores ficam no `.env.local` do servidor (ou no cofre do Google), nunca no repositório.
+
+**Aplicação (as mesmas da API, porque usam o mesmo banco):** `APP_ENV=prod`, `APP_SECRET`, `APP_TIMEZONE`,
+`APP_NAME`, `APP_DOMAIN`, `MANAGER_APP`, `DEFAULT_URI`, `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_DRIVER`,
+`DATABASE_NAME`, `DATABASE_USER`, `DATABASE_PASSWORD`, `MYSQL_USER_TIMEZONE`, `MULTI_TENANCY`,
+`MESSENGER_TRANSPORT_DSN`, `LOCK_DSN`, `MAILER_URL`, `REPORT_MAIL`, `JWT_SECRET_KEY`, `JWT_PUBLIC_KEY`,
+`FIREBASE_PROJECT_ID`, `FIREBASE_SERVICE_ACCOUNT`, `WHATSAPP_SERVER`, `WHISPER_*`, `OAUTH_*`, `SSO_*`,
+`HEALTHCHECK_*` e as credenciais de integrações que a API tiver no ambiente.
+
+**Fila do Firestore:**
+
+| Variável | Valor |
+|---|---|
+| `WEBHOOKS_CONSUME_ENABLED` | `1` para consumir (sem isso o comando não faz nada) |
+| `FIRESTORE_PROJECT_<PROVEDOR>` | projeto da integração (`IFOOD`, `FOOD99`, `ASAAS`…) |
+| `FIRESTORE_CREDENTIALS_<PROVEDOR>` | conta de serviço desse projeto; vazio no Google |
+| `FIRESTORE_PROJECT` | projeto dos provedores sem projeto próprio |
+| `FIRESTORE_DATABASE` | opcional, `(default)` |
+| `FIRESTORE_CREDENTIALS` | conta de serviço (`roles/datastore.user`), JSON ou caminho; vazio no Google (metadata) |
+| `WEBHOOK_REPLAY_TARGET` | URL pública da API (ex.: `https://api.controleonline.com`); o tenant é resolvido por ela |
+| `WEBHOOK_BATCH_SECONDS` | opcional, padrão 25 |
+| `WEBHOOK_SECRET_<PROVEDOR>` | os mesmos da API: os handlers conferem a assinatura (ex.: `WEBHOOK_SECRET_GITHUB`) |
+
+Credenciais necessárias: acesso ao banco (central e tenants) e, por projeto Firebase, uma conta de serviço com
+`datastore.entities.get/list/update/delete`.
+
+## Agora: no servidor atual da API
+
+1. Clonar este repositório numa pasta própria, fora do docroot, e `composer install --no-dev` (PHP 8.5).
+2. Criar o `.env.local` (chmod 600). Rodar `php bin/console app:cron:run --dry-run` e
+   `php bin/console webhooks:firestore:consume --dry-run`.
+3. No crontab, **trocar** (não somar) a linha do `app:cron:run` da API pela daqui. Duas linhas, uma em cada
+   projeto, executariam todos os jobs duas vezes: as travas são por máquina e por comando, não bastam para isso.
+   Os consumidores já em execução na pasta da API precisam terminar antes.
+
+```cron
+* * * * * php /caminho/worker-community/bin/console app:cron:run --env=prod
+```
+
+4. Migrações de banco continuam sendo da API. **Não rodar migrações a partir daqui** (faltam módulos).
+5. Manter as versões dos módulos iguais às da API (`scripts/sync-upstream.sh`): os dois usam o mesmo banco.
+
+## Depois: Google
+
+Contêiner com PHP 8.5 CLI. Os comandos curtos viram Cloud Run Jobs com Cloud Scheduler; os consumidores
+longos precisam de instância sempre ligada. No Cloud Run a identidade do serviço substitui
+`FIRESTORE_CREDENTIALS`, e o banco precisa aceitar o IP de saída (Cloud NAT). Nada disso foi criado.
+
+## Sincronizar com a api-community
+
+```bash
+git switch -c task-<n> origin/dev
+bash scripts/sync-upstream.sh master   # ou dev
+```
+
+O histórico deste repositório é o da api-community **sem** `postman/` e `.postman/`: commits antigos têm tokens
+do Google e o GitHub recusa o push. Não liberar o bloqueio nem fazer merge direto do upstream. O script reescreve
+os commits novos com o mesmo filtro (determinístico), usando o par gravado em `scripts/upstream-base`.
+
+`KEEP` (arquivos daqui), `DROP` (removidos), workflows permitidos e módulos removidos ficam no topo do script.
+
+Removidos: `controleonline/ead`, `health`, `report`, `spc-sdk`, `smoke-tests-playground`.
+
+## Deploy
+
+`.github/workflows/worker-deploy.yml` é um esqueleto manual que sempre falha. Os segredos
+`WORKER_DEPLOY_HOST`, `WORKER_DEPLOY_USER` e `WORKER_DEPLOY_KEY` não existem.
