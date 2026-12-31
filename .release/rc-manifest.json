@@ -1,8 +1,8 @@
 {
-  "version": "1.0.2",
+  "version": "1.0.3",
   "rc": 1,
-  "branch": "rc/1.0.2-rc.1",
-  "baseMaster": "df6af64ebebcd8d7049c053c485f81a44393b255",
+  "branch": "rc/1.0.3-rc.1",
+  "baseMaster": "f01c3c2998755758e8f3d11672cfb48001bc9162",
   "tasks": [
     1
   ],
@@ -12,9 +12,9 @@
   "taskRepository": "ControleOnline/worker-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/worker-community": "4e8fb480c63642848d4adf1290be8d4ee4437212"
+    "ControleOnline/worker-community": "63defcdbea400888cbecf6077502261df06e5c2a"
   },
-  "validation": "Deploy direto no servidor da API e cache:clear com 1G.",
+  "validation": "Deploy pelo deploy-jump do gateway.",
   "target": "master",
-  "baseTag": "v1.0.1-rc.1"
+  "baseTag": "v1.0.2-rc.1"
 }
