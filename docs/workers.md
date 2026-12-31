@@ -71,15 +71,16 @@ Credenciais necessárias: acesso ao banco (central e tenants) e, por projeto Fir
 
 ## Agora: no servidor atual da API
 
-1. Clonar este repositório numa pasta própria, fora do docroot, e `composer install --no-dev` (PHP 8.5).
-2. Criar o `.env.local` (chmod 600). Rodar `php bin/console app:cron:run --dry-run` e
-   `php bin/console webhooks:firestore:consume --dry-run`.
+Os workers ficam em `~/sistemas/controleonline/worker`, ao lado da API (`~/sistemas/controleonline/api`).
+
+1. Publicar pelo workflow (ver [Deploy](#deploy)).
+2. No servidor, conferir com `app:cron:run --dry-run` e `webhooks:firestore:consume --dry-run`.
 3. No crontab, **trocar** (não somar) a linha do `app:cron:run` da API pela daqui. Duas linhas, uma em cada
    projeto, executariam todos os jobs duas vezes: as travas são por máquina e por comando, não bastam para isso.
    Os consumidores já em execução na pasta da API precisam terminar antes.
 
 ```cron
-* * * * * php /caminho/worker-community/bin/console app:cron:run --env=prod
+* * * * * cd ~/sistemas/controleonline/worker && /opt/alt/php85/usr/bin/php bin/console app:cron:run --env=prod --no-debug
 ```
 
 4. Migrações de banco continuam sendo da API. **Não rodar migrações a partir daqui** (faltam módulos).
@@ -108,5 +109,16 @@ Removidos: `controleonline/ead`, `health`, `report`, `spc-sdk`, `smoke-tests-pla
 
 ## Deploy
 
-`.github/workflows/worker-deploy.yml` é um esqueleto manual que sempre falha. Os segredos
-`WORKER_DEPLOY_HOST`, `WORKER_DEPLOY_USER` e `WORKER_DEPLOY_KEY` não existem.
+Manual, só produção: `.github/workflows/worker-deploy.yml` (Actions → *Deploy workers* → `environment=master`).
+Não há gatilho por push. Publica sempre o `origin/master`, qualquer que seja a branch usada no disparo.
+
+Segredos (os da organização, os mesmos do deploy de produção da API): `API_HOST`, `USER`, `CONTROLEONLINE`
+(chave SSH), `PORT` e, para o salto pelo servidor de dev, `DEV_HOST`, `DEV_USER`, `DEV_PASS`.
+
+- **Primeira vez:** clona o `master` na pasta dos workers e copia o `.env.local` da API (`chmod 600`).
+- **Sempre:** `git reset --hard origin/master` (mantém `.env.local`, `vendor/` e `var/`), `composer install
+  --no-dev` (ou `update` se o `composer.lock` local ficou velho), recria o cache e confere se os comandos
+  `app:cron:run`, `tenant:messenger:consume` e `webhooks:firestore:consume` existem.
+- **Nunca:** migração de banco nem mudança no crontab.
+
+O `.env.local` não é recopiado: variável nova ou alterada na API precisa ser levada para o dos workers.
