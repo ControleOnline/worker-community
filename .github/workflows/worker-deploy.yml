@@ -31,13 +31,11 @@ jobs:
           API_HOST: ${{ secrets.API_HOST }}
           SSH_USER: ${{ secrets.USER }}
           SSH_KEY: ${{ secrets.CONTROLEONLINE }}
-          PROXY_KEY: ${{ secrets.PROD_PROXY_KEY }}
         run: |
           set -e
           test -n "$API_HOST" || { echo "Missing API_HOST"; exit 1; }
           test -n "$SSH_USER" || { echo "Missing USER"; exit 1; }
           test -n "$SSH_KEY" || { echo "Missing CONTROLEONLINE (SSH key)"; exit 1; }
-          test -n "$PROXY_KEY" || { echo "Missing PROD_PROXY_KEY (repository secret, key of deploy-jump@worker-community)"; exit 1; }
 
       - name: Deploy workers over SSH
         uses: appleboy/ssh-action@v1.2.0
@@ -46,11 +44,6 @@ jobs:
           username: ${{ secrets.USER }}
           key: ${{ secrets.CONTROLEONLINE }}
           port: ${{ secrets.PORT || 22 }}
-          # Jump through the gateway (deploy-jump: port forwarding only), as api-community does.
-          proxy_host: ${{ secrets.PROD_PROXY_HOST }}
-          proxy_username: ${{ secrets.PROD_PROXY_USER }}
-          proxy_key: ${{ secrets.PROD_PROXY_KEY }}
-          proxy_port: 22
           # The first run installs the whole vendor/.
           command_timeout: 30m
           script: |
