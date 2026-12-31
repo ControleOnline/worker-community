@@ -1,8 +1,8 @@
 {
-  "version": "1.0.1",
+  "version": "1.0.2",
   "rc": 1,
-  "branch": "rc/1.0.1-rc.1",
-  "baseMaster": "56ce1ea4862a2fc099bb982581789cfb984c1b03",
+  "branch": "rc/1.0.2-rc.1",
+  "baseMaster": "df6af64ebebcd8d7049c053c485f81a44393b255",
   "tasks": [
     1
   ],
@@ -12,9 +12,9 @@
   "taskRepository": "ControleOnline/worker-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/worker-community": "ac05da27069589e87c72e1030facafc63a3f810f"
+    "ControleOnline/worker-community": "4e8fb480c63642848d4adf1290be8d4ee4437212"
   },
-  "validation": "Deploy real do worker (workflow_dispatch): clona em ~/sistemas/controleonline/worker, composer, cache e confere os comandos.",
+  "validation": "Deploy direto no servidor da API e cache:clear com 1G.",
   "target": "master",
-  "baseTag": "v1.0.0-rc.1"
+  "baseTag": "v1.0.1-rc.1"
 }
