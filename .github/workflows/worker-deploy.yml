@@ -1,0 +1,30 @@
+name: Deploy workers (esqueleto)
+
+# Manual only. Never add push/schedule triggers and never reuse the deploy secrets of api-community:
+# the organization secrets are visible to this repository.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Ambiente"
+        required: true
+        type: choice
+        options: [dev, staging, master]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Ainda não implementado
+        env:
+          # Placeholder names: none of these secrets exists yet.
+          HOST: ${{ secrets.WORKER_DEPLOY_HOST }}
+          USER_NAME: ${{ secrets.WORKER_DEPLOY_USER }}
+          KEY: ${{ secrets.WORKER_DEPLOY_KEY }}
+        run: |
+          echo "Esqueleto: nada é publicado. Definir o destino e os segredos WORKER_DEPLOY_* antes (docs/workers.md)."
+          exit 1

@@ -1,23 +1,19 @@
 {
-  "version": "1.10.407",
+  "version": "1.0.0",
   "rc": 1,
-  "branch": "rc/1.10.407-rc.1",
-  "baseMaster": "355b374def81f14a65b772849569e986b7b7f9f0",
+  "branch": "rc/1.0.0-rc.1",
+  "baseMaster": "bb55bcda5e4bf99a806607f4a8e31d6265c570e4",
   "tasks": [
-    455
+    1
   ],
   "coveredIssues": [
-    "ControleOnline/api-platform-integration#455"
+    "ControleOnline/worker-community#1"
   ],
-  "taskRepository": "ControleOnline/api-platform-integration",
+  "taskRepository": "ControleOnline/worker-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/api-community": "355b374def81f14a65b772849569e986b7b7f9f0"
+    "ControleOnline/worker-community": "cc75bb3f5a871a9e914e6f8b6ab0c63965720553"
   },
-  "composition": {
-    "task-455": [
-      "cabf92b24cc2440c0a4fbfe5639492feeafe319e"
-    ]
-  },
-  "validation": "master + integration 1.0.152-rc.1. Sem migration e sem variavel nova."
+  "validation": "Primeira versão do projeto de workers (fork da api-community): remove o deploy da api-community e o workflow da chave do Firebase; mantém só checks sem segredos.",
+  "target": "master"
 }
