@@ -44,11 +44,6 @@ jobs:
           username: ${{ secrets.USER }}
           key: ${{ secrets.CONTROLEONLINE }}
           port: ${{ secrets.PORT || 22 }}
-          # Production only accepts SSH from the dev server: jump through it.
-          proxy_host: ${{ secrets.DEV_HOST }}
-          proxy_username: ${{ secrets.DEV_USER }}
-          proxy_password: ${{ secrets.DEV_PASS }}
-          proxy_port: 22
           # The first run installs the whole vendor/.
           command_timeout: 30m
           script: |
@@ -92,7 +87,7 @@ jobs:
               mv var/cache/prod "var/cache/prod.stale.$$"
               rm -rf var/cache/prod.stale.*
             fi
-            "$PHP_BIN" bin/console cache:clear --env=prod --no-debug
+            "$PHP_BIN" -d memory_limit=1G bin/console cache:clear --env=prod --no-debug
 
             COMMANDS="$("$PHP_BIN" bin/console list --raw --env=prod --no-debug)"
             for command in app:cron:run tenant:messenger:consume webhooks:firestore:consume; do
