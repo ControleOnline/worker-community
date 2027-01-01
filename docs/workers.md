@@ -41,6 +41,49 @@ o comando serve de varredura manual (ou de cron, se for essa a decisão).
 Não rodar ao mesmo tempo que o `webhook-worker` externo em **outra máquina**: os dois leriam a mesma fila e a
 trava dos eventos é local.
 
+## Consumo medido (api-community#1086)
+
+Antes de decidir onde o worker fica (VPS, Cloud Run São Paulo ou EUA), o consumo é medido no servidor atual.
+Com `WORKER_METRICS_LOG` no `.env.local`, **cada comando** do `bin/console` grava uma linha JSON ao terminar.
+Os jobs do `app:cron:run` rodam como processos filhos, então cada rotina tem a sua linha.
+
+| Campo | O que é |
+|---|---|
+| `command`, `args` | rotina (só argumentos posicionais, como provedor ou job; opções ficam fora por poderem ter segredo) |
+| `exit` | código de saída (diferente de 0 conta como falha; 75 = evento ainda na fila) |
+| `wall_ms`, `cpu_user_ms`, `cpu_sys_ms`, `mem_peak_mb` | tempo, CPU e memória de pico da execução |
+| `counters` | `events.*` do `webhooks:firestore:consume` (`deleted`, `retry`, `kept`, `executed`...) |
+| `http` | por destino: `firestore`, `google-auth`, e `api-batch`/`api-execute` (regra da API no mesmo processo; o tempo inclui a base principal e as bases dos tenants) |
+
+```bash
+# .env.local
+WORKER_METRICS_LOG=/home/<usuario>/sistemas/controleonline/worker/var/log/worker-metrics.jsonl
+
+# relatório em Markdown para a issue (execuções por dia, pico por hora, média/p95/máx, CPU, memória,
+# falhas, eventos, tráfego e a classificação 1/2/3 pedida para o Cloud Run)
+php bin/console worker:metrics:report --since="-7 days"
+```
+
+A classificação da tabela é a da issue: (1) evento do Firebase acorda o worker; (2) agendada, um agendador
+chama o mesmo endpoint; (3) fica no VPS. Rotina que ainda não tem decisão aparece como `a classificar`.
+A medição nunca derruba a rotina: se o arquivo não puder ser gravado, só vai um aviso para o log do PHP.
+
+## Módulos: o que entrou e por quê
+
+| Módulo | Por quê |
+|---|---|
+| `common` | runner de cron (`app:cron:run`, `cron_jobs`), manutenção e serviços base |
+| `multi-tenancy` | troca de base por tenant, consumidor Messenger de todos os tenants |
+| `integration` | handlers de webhook (iFood, 99Food, Mercado Livre, Asaas...) e o `webhook-worker` da fila do Firestore |
+| `queue` | fila da tabela `integration` (`tenant:integration:start`) |
+| `orders`, `products`, `people`, `financial`, `logistic`, `accounting`, `contract`, `tasks`, `users` | entidades que os handlers e as rotinas gravam (pedido, cliente, fatura, entrega) |
+| `mcp` | rotinas de IA disparadas pelo `cron_jobs` |
+| `messages-sdk`, `whatsapp-sdk` | mensagens e WhatsApp enviados pelas rotinas |
+| `healthcheck-sdk` | `healthcheck:metrics` (métrica do servidor) |
+
+Removidos por não terem rotina em segundo plano: `ead`, `health`, `report`, `spc-sdk`,
+`smoke-tests-playground`.
+
 ## Variáveis de ambiente
 
 Valores ficam no `.env.local` do servidor (ou no cofre do Google), nunca no repositório.
@@ -64,6 +107,7 @@ Valores ficam no `.env.local` do servidor (ou no cofre do Google), nunca no repo
 | `FIRESTORE_CREDENTIALS` | conta de serviço (`roles/datastore.user`), JSON ou caminho; vazio no Google (metadata) |
 | `WEBHOOK_REPLAY_TARGET` | URL pública da API (ex.: `https://api.controleonline.com`); o tenant é resolvido por ela |
 | `WEBHOOK_BATCH_SECONDS` | opcional, padrão 25 |
+| `WORKER_METRICS_LOG` | opcional: arquivo das métricas de consumo (ver [Consumo medido](#consumo-medido-api-community1086)) |
 | `WEBHOOK_SECRET_<PROVEDOR>` | os mesmos da API: os handlers conferem a assinatura (ex.: `WEBHOOK_SECRET_GITHUB`) |
 
 Credenciais necessárias: acesso ao banco (central e tenants) e, por projeto Firebase, uma conta de serviço com

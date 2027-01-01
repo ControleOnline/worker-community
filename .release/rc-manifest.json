@@ -1,20 +1,24 @@
 {
-  "version": "1.0.3",
+  "version": "1.0.4",
   "rc": 1,
-  "branch": "rc/1.0.3-rc.1",
-  "baseMaster": "f01c3c2998755758e8f3d11672cfb48001bc9162",
+  "branch": "rc/1.0.4-rc.1",
+  "baseMaster": "0a00c57b513cdc8c672ccbb2bdb1bff0818c8f5d",
   "tasks": [
-    1
+    1086
   ],
   "coveredIssues": [
-    "ControleOnline/worker-community#1"
+    "ControleOnline/api-community#1086"
   ],
   "taskRepository": "ControleOnline/worker-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/worker-community": "63defcdbea400888cbecf6077502261df06e5c2a"
+    "ControleOnline/worker-community": "2421f951b30a25e5ba6251daddbb5f3a5509ea60"
   },
-  "validation": "Deploy pelo deploy-jump do gateway.",
-  "target": "master",
-  "baseTag": "v1.0.2-rc.1"
+  "taskCommits": [
+    "2289f05 feat(api-community#1086): consumption metrics per worker execution and report",
+    "2421f95 fix(api-community#1086): restore the non-secret .env defaults of the api-community"
+  ],
+  "validation": "RC tree == task-1086 tree; gates developer:done + qa:accepted + security:accepted + design-nao-aplicavel.",
+  "target": "staging",
+  "previousRc": "rc/1.0.3-rc.1"
 }
