@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Command;
 
 use App\Service\FirestoreWebhookConsumer;
+use App\Service\WorkerMetrics;
 use ControleOnline\Service\WebhookWorker\WorkerEnv;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -24,8 +25,10 @@ final class WebhooksFirestoreConsumeCommand extends Command
     /** sysexits EX_TEMPFAIL: the event asked with --id is still in Firestore, the caller must try again. */
     public const TRY_AGAIN = 75;
 
-    public function __construct(private readonly FirestoreWebhookConsumer $consumer)
-    {
+    public function __construct(
+        private readonly FirestoreWebhookConsumer $consumer,
+        private readonly ?WorkerMetrics $metrics = null,
+    ) {
         parent::__construct();
     }
 
@@ -79,6 +82,7 @@ final class WebhooksFirestoreConsumeCommand extends Command
 
         if ($id !== '') {
             $summary = $this->consumer->one($provider, $id);
+            $this->metrics?->addAll('events', $summary);
             $output->writeln(http_build_query($summary, '', ' '));
 
             return $summary['kept'] + $summary['retry'] + $summary['waiting'] > 0 ? self::TRY_AGAIN : Command::SUCCESS;
@@ -97,6 +101,7 @@ final class WebhooksFirestoreConsumeCommand extends Command
             // One integration that stops (quota, credential) never holds the others.
             try {
                 $summary = $this->consumer->drain($queue, (int) max(1, $deadline - microtime(true)));
+                $this->metrics?->addAll('events', $summary);
                 $output->writeln($name . ' ' . http_build_query($summary, '', ' '));
             } catch (\RuntimeException $exception) {
                 $output->writeln(sprintf('<error>%s failed: %s</error>', $name, $exception->getMessage()));

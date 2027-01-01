@@ -1,23 +1,20 @@
 {
-  "version": "1.10.407",
+  "version": "1.0.3",
   "rc": 1,
-  "branch": "rc/1.10.407-rc.1",
-  "baseMaster": "355b374def81f14a65b772849569e986b7b7f9f0",
+  "branch": "rc/1.0.3-rc.1",
+  "baseMaster": "f01c3c2998755758e8f3d11672cfb48001bc9162",
   "tasks": [
-    455
+    1
   ],
   "coveredIssues": [
-    "ControleOnline/api-platform-integration#455"
+    "ControleOnline/worker-community#1"
   ],
-  "taskRepository": "ControleOnline/api-platform-integration",
+  "taskRepository": "ControleOnline/worker-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/api-community": "355b374def81f14a65b772849569e986b7b7f9f0"
+    "ControleOnline/worker-community": "63defcdbea400888cbecf6077502261df06e5c2a"
   },
-  "composition": {
-    "task-455": [
-      "cabf92b24cc2440c0a4fbfe5639492feeafe319e"
-    ]
-  },
-  "validation": "master + integration 1.0.152-rc.1. Sem migration e sem variavel nova."
+  "validation": "Deploy pelo deploy-jump do gateway.",
+  "target": "master",
+  "baseTag": "v1.0.2-rc.1"
 }
