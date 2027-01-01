@@ -35,6 +35,7 @@ class FirestoreWebhookConsumer
         private readonly TenantRowExecutor $rowExecutor,
         #[Autowire('%kernel.project_dir%')]
         private readonly string $projectDir,
+        private readonly ?WorkerMetrics $metrics = null,
     ) {
     }
 
@@ -90,18 +91,44 @@ class FirestoreWebhookConsumer
         };
         $remote = $this->transport();
         $http = function (string $method, string $url, string $body, array $headers, int $timeout) use ($remote): array {
+            $started = microtime(true);
             if (!str_starts_with($url, self::IN_PROCESS_URL)) {
-                return $remote($method, $url, $body, $headers, $timeout);
+                $response = $remote($method, $url, $body, $headers, $timeout);
+                $this->measure(self::target($url), $body, $response, $started);
+
+                return $response;
             }
             $payload = (array) json_decode($body, true);
-            $answer = str_ends_with($url, '/execute')
+            $execute = str_ends_with($url, '/execute');
+            $answer = $execute
                 ? $this->executeRows((string) $payload['domain'], (array) $payload['rows'])
                 : $this->process((array) $payload['events']);
+            $response = [200, (string) json_encode($answer, JSON_INVALID_UTF8_SUBSTITUTE)];
+            // In-process "API" calls: time spent on the main and tenant databases by the handlers.
+            $this->measure($execute ? 'api-execute' : 'api-batch', $body, $response, $started);
 
-            return [200, (string) json_encode($answer, JSON_INVALID_UTF8_SUBSTITUTE)];
+            return $response;
         };
 
         return \WebhookWorker\build($env, $http);
+    }
+
+    private function measure(string $target, string $body, mixed $response, float $started): void
+    {
+        $received = is_array($response) && is_string($response[1] ?? null) ? strlen($response[1]) : 0;
+        $this->metrics?->http($target, strlen($body), $received, microtime(true) - $started);
+    }
+
+    /** Metric name of a remote call: Firestore, Google tokens or the host. */
+    private static function target(string $url): string
+    {
+        $host = (string) parse_url($url, PHP_URL_HOST);
+
+        return match (true) {
+            str_contains($host, 'firestore') => 'firestore',
+            str_contains($host, 'oauth2') || str_contains($url, '/token') => 'google-auth',
+            default => $host !== '' ? $host : 'other',
+        };
     }
 
     /** Network used for Firestore and Google tokens. */
